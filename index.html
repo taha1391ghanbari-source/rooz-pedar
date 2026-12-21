@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>روز پدر مبارک، بابای عزیزم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-deep: #0b132b;
+      --navy-light: #1c2541;
+      --gold: #e9c46a;
+      --gold-bright: #f4d35e;
+      --crimson: #9b2226;
+      --crimson-bright: #b92b30;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      background-color: var(--navy-deep);
+      color: #f8fafc;
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+    button, input, textarea { font-family: inherit; }
+    .hidden { display: none !important; }
+
+    /* Canvases */
+    #dust-canvas, #confetti-canvas {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none;
+    }
+    #dust-canvas { z-index: 40; }
+    #confetti-canvas { z-index: 60; }
+    #lantern-layer {
+      position: fixed; inset: 0; pointer-events: none;
+      overflow: hidden; z-index: 50;
+    }
+
+    /* Glass & Buttons */
+    .glass-card {
+      background: rgba(28, 37, 65, 0.58);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(233, 196, 106, 0.35);
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.65), 0 0 36px rgba(233,196,106,0.08);
+    }
+    .glow-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      background: linear-gradient(to left, var(--crimson), var(--crimson-bright));
+      color: #fff; font-weight: 700; font-size: 16px;
+      padding: 15px 34px; border-radius: 999px;
+      border: 1px solid rgba(233, 196, 106, 0.65);
+      box-shadow: 0 0 22px rgba(233, 196, 106, 0.35);
+      cursor: pointer; transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease, color 0.22s ease;
+    }
+    .glow-btn:hover {
+      background: linear-gradient(to left, var(--gold), var(--gold-bright));
+      color: var(--navy-deep);
+      box-shadow: 0 0 34px rgba(244, 211, 94, 0.65);
+      transform: translateY(-2px) scale(1.02);
+    }
+    .glow-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* Cover Screen */
+    #cover-screen {
+      position: fixed; inset: 0; z-index: 30;
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    #cover-screen.leaving { opacity: 0; transform: translateY(16px); pointer-events: none; }
+    .cover-img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2;
+    }
+    .cover-scrim {
+      position: absolute; inset: 0; z-index: -1;
+      background: linear-gradient(to bottom, rgba(11,19,43,0.42) 0%, rgba(11,19,43,0.68) 62%, rgba(11,19,43,0.94) 100%);
+    }
+    .cover-box {
+      width: 100%; max-width: 560px; border-radius: 26px; padding: 44px 32px; text-align: center;
+      border-color: rgba(233,196,106,0.45);
+    }
+    .cover-badge { color: var(--gold-bright); font-size: 13px; font-weight: 500; margin-bottom: 18px; letter-spacing: 0.01em; }
+    .cover-title { margin: 0 0 14px; font-size: clamp(28px, 5vw, 48px); font-weight: 900; line-height: 1.25; color: #fff; }
+    .cover-title span { display: block; color: var(--gold-bright); margin-top: 8px; }
+    .cover-sub { margin: 0 0 32px; font-size: 17px; font-weight: 300; line-height: 1.8; color: #e2e8f0; }
+
+    /* Main Screen */
+    #main-screen {
+      position: relative; z-index: 20; min-height: 100vh;
+      background: linear-gradient(to bottom, #0b132b, rgba(28,37,65,0.45), #0b132b);
+      transition: opacity 0.45s ease;
+    }
+    .light-rope {
+      position: relative; display: flex; justify-content: space-around; align-items: flex-start;
+      width: 100%; overflow: hidden; padding: 0 8px 18px; pointer-events: none;
+    }
+    .light-rope::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: rgba(233,196,106,0.28);
+    }
+    .bulb {
+      width: 10px; height: 14px; border-radius: 50%; margin-top: 2px; position: relative;
+      animation: twinkle 2.2s infinite alternate;
+    }
+    .bulb::before {
+      content: ''; position: absolute; top: -4px; left: 2px; width: 6px; height: 5px;
+      background: #2b3348; border-radius: 2px;
+    }
+    .bulb-gold { background: #f4d35e; box-shadow: 0 0 12px 3px rgba(244,211,94,0.75); }
+    .bulb-red { background: #d94348; box-shadow: 0 0 12px 3px rgba(217,67,72,0.7); animation-delay: 0.7s; }
+    .bulb-white { background: #fff8e7; box-shadow: 0 0 12px 3px rgba(255,248,231,0.7); animation-delay: 1.3s; }
+    @keyframes twinkle { 0% { opacity: 0.55; transform: scale(0.94); } 100% { opacity: 1; transform: scale(1.08); } }
+
+    .topbar {
+      max-width: 1120px; margin: 0 auto; padding: 8px 20px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .pill-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 18px; border-radius: 999px; font-size: 13px;
+      background: rgba(28,37,65,0.82); color: var(--gold-bright);
+      border: 1px solid rgba(233,196,106,0.35); cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+    }
+    .pill-btn:hover { background: rgba(155,34,38,0.68); color: #fff; }
+
+    .container { max-width: 1000px; margin: 0 auto; padding: 0 20px 96px; }
+    .section { margin-bottom: 72px; }
+    .sec-head { text-align: center; margin-bottom: 32px; }
+    .sec-kicker { color: var(--gold); font-size: 13px; font-weight: 500; }
+    .sec-title { margin: 8px 0 0; font-size: clamp(24px, 3.6vw, 36px); font-weight: 700; color: #fff; }
+    .sec-line {
+      width: 96px; height: 2px; margin: 12px auto 0;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+    }
+
+    /* Letter */
+    .letter-wrap { max-width: 760px; margin: 0 auto; }
+    .letter-card { border-radius: 26px; padding: 36px 32px; }
+    .letter-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(233,196,106,0.25); padding-bottom: 14px; margin-bottom: 24px;
+      font-size: 13px; color: var(--gold-bright);
+    }
+    .letter-body {
+      min-height: 210px; font-size: 17px; font-weight: 300; line-height: 2.15;
+      color: #f1f5f9; white-space: pre-line; text-align: justify;
+    }
+    .cursor {
+      display: inline-block; width: 2px; height: 1.15em; background: var(--gold-bright);
+      margin-right: 4px; vertical-align: middle; animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+    .letter-actions {
+      margin-top: 28px; padding-top: 20px; border-top: 1px solid rgba(233,196,106,0.2);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    }
+    .sub-btn {
+      padding: 10px 18px; border-radius: 12px; font-size: 13px; cursor: pointer;
+      border: 1px solid rgba(233,196,106,0.35); background: rgba(233,196,106,0.12); color: var(--gold-bright);
+      transition: background 0.2s, color 0.2s;
+    }
+    .sub-btn:hover { background: rgba(233,196,106,0.25); color: #fff; }
+    .sub-btn.alt { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.2); color: #e2e8f0; }
+
+    /* Gallery */
+    .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    @media (max-width: 900px) { .gallery-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .gallery-grid { grid-template-columns: 1fr; } }
+    .photo-frame {
+      background: rgba(28,37,65,0.65); border: 1px solid rgba(233,196,106,0.3);
+      border-radius: 18px; padding: 14px; transition: transform 0.28s ease, border-color 0.28s ease;
+    }
+    .photo-frame:hover { transform: translateY(-4px); border-color: rgba(244,211,94,0.65); }
+    .photo-box {
+      position: relative; aspect-ratio: 4/3; border-radius: 12px; overflow: hidden;
+      background: rgba(11,19,43,0.85); border: 1px solid rgba(233,196,106,0.25);
+    }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+    .photo-cap { margin: 12px 0 4px; text-align: center; font-size: 13.5px; color: #e2e8f0; }
+    .upload-slot {
+      width: 100%; height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; padding: 14px;
+      border: 1px dashed rgba(233,196,106,0.45); border-radius: 12px; cursor: pointer;
+      color: var(--gold-bright); font-size: 13px; gap: 6px;
+    }
+    .upload-slot span.hint { color: #cbd5e1; font-size: 12px; }
+
+    /* Wish Lanterns */
+    .lantern-card { max-width: 760px; margin: 0 auto; border-radius: 26px; padding: 30px 26px; }
+    .lantern-form { display: flex; gap: 12px; margin-top: 20px; }
+    @media (max-width: 600px) { .lantern-form { flex-direction: column; } }
+    .lantern-input {
+      flex: 1; padding: 12px 18px; border-radius: 999px; font-size: 14px;
+      background: rgba(11,19,43,0.82); color: #fff; border: 1px solid rgba(233,196,106,0.35);
+      outline: none;
+    }
+    .lantern-input:focus { border-color: var(--gold-bright); }
+    .preset-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+    .preset-chip {
+      background: rgba(11,19,43,0.55); border: 1px solid rgba(233,196,106,0.3); color: #e2e8f0;
+      padding: 6px 14px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    }
+    .preset-chip:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+    .saved-wishes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 18px; }
+    @media (max-width: 600px) { .saved-wishes { grid-template-columns: 1fr; } }
+    .wish-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: rgba(11,19,43,0.55); border: 1px solid rgba(233,196,106,0.25);
+      border-radius: 14px; padding: 10px 14px; color: #f1f5f9; font-size: 13px; cursor: pointer;
+    }
+    .wish-item:hover { border-color: var(--gold-bright); color: var(--gold-bright); }
+
+    .sky-lantern {
+      position: fixed; bottom: -70px; display: flex; flex-direction: column; align-items: center;
+      animation: lanternRise var(--dur, 7.5s) cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+    }
+    @keyframes lanternRise {
+      0% { opacity: 0; transform: translate(-50%, 0) scale(0.75) rotate(-2deg); }
+      12% { opacity: 1; transform: translate(-50%, -12vh) scale(1) rotate(2deg); }
+      50% { opacity: 0.96; transform: translate(calc(-50% + var(--drift, 28px)), -52vh) scale(0.92) rotate(-2.5deg); }
+      88% { opacity: 0.72; transform: translate(calc(-50% - var(--drift, 28px) * 0.5), -92vh) scale(0.68) rotate(2deg); }
+      100% { opacity: 0; transform: translate(-50%, -115vh) scale(0.5) rotate(0deg); }
+    }
+    .lantern-tag {
+      margin-top: 6px; padding: 4px 12px; border-radius: 999px;
+      background: rgba(11,19,43,0.78); color: #fff4cf; font-size: 12px; max-width: 180px; text-align: center;
+    }
+
+    /* Secret Gift */
+    .secret-wrap { max-width: 680px; margin: 0 auto; text-align: center; }
+    .secret-card {
+      margin-top: 28px; border-radius: 26px; padding: 30px 26px;
+      border-color: rgba(244,211,94,0.62);
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes popIn { 0% { opacity: 0; transform: scale(0.93) translateY(14px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+    .secret-card h3 { color: var(--gold-bright); margin: 0 0 12px; font-size: 22px; }
+    .secret-card p { color: #f1f5f9; font-weight: 300; line-height: 1.95; font-size: 15.5px; margin: 0; }
+
+    /* Floating Audio Control */
+    .music-float {
+      position: fixed; bottom: 20px; left: 20px; z-index: 55;
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 18px; border-radius: 999px;
+      background: rgba(28,37,65,0.92); color: var(--gold-bright);
+      border: 1px solid rgba(233,196,106,0.45);
+      box-shadow: 0 14px 30px rgba(0,0,0,0.45);
+      cursor: pointer; font-size: 13px; font-weight: 500;
+    }
+    .spin-icon { display: inline-flex; animation: spin 6s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    /* Lightbox */
+    #lightbox {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(6,11,25,0.9); display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    #lightbox .lb-inner { max-width: 900px; border-radius: 18px; padding: 14px; text-align: center; }
+    #lightbox img { max-height: 75vh; max-width: 100%; border-radius: 12px; display: block; margin: 0 auto; }
+    #lightbox p { margin: 10px 0 2px; font-size: 14px; color: #e2e8f0; }
+
+    footer {
+      border-top: 1px solid rgba(233,196,106,0.2);
+      background: rgba(11,19,43,0.92);
+      padding: 28px 16px; text-align: center; color: #cbd5e1; font-size: 13px; font-weight: 300;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="dust-canvas"></canvas>
+  <canvas id="confetti-canvas"></canvas>
+  <div id="lantern-layer"></div>
+
+  <audio id="voice-audio" src="voice.mp3" preload="auto"></audio>
+
+  <button id="music-toggle" class="music-float" type="button">
+    <span id="music-icon">♪</span>
+    <span id="music-label">پخش موسیقی</span>
+  </button>
+
+  <!-- Cover Screen -->
+  <section id="cover-screen">
+    <img class="cover-img" src="images/cover.jpg" alt="منظره‌ی آرام شبانه" />
+    <div class="cover-scrim"></div>
+    <div class="glass-card cover-box">
+      <div class="cover-badge">✦ ویژه‌ی روز پدر ✦</div>
+      <h1 class="cover-title">
+        روز پدر مبارک
+        <span>بابای عزیزم</span>
+      </h1>
+      <p class="cover-sub">یه هدیه‌ی کوچیک و از ته دل برای بهترین پدر دنیا</p>
+      <button id="open-btn" class="glow-btn" type="button">باز کردن هدیه</button>
+    </div>
+  </section>
+
+  <!-- Main Gift Screen -->
+  <div id="main-screen" class="hidden">
+    <div class="light-rope" aria-hidden="true">
+      <span class="bulb bulb-gold"></span><span class="bulb bulb-red"></span><span class="bulb bulb-white"></span>
+      <span class="bulb bulb-gold"></span><span class="bulb bulb-red"></span><span class="bulb bulb-white"></span>
+      <span class="bulb bulb-gold"></span><span class="bulb bulb-red"></span><span class="bulb bulb-white"></span>
+      <span class="bulb bulb-gold"></span><span class="bulb bulb-red"></span><span class="bulb bulb-white"></span>
+    </div>
+
+    <div class="topbar">
+      <button id="back-btn" class="pill-btn" type="button">→ برگشت به صفحه اول</button>
+      <span style="font-size:13px; color:rgba(233,196,106,0.9);">روز پدر مبارک</span>
+    </div>
+
+    <main class="container">
+      <!-- Synced Voiceover Typewriter Letter -->
+      <section class="section letter-wrap">
+        <div class="sec-head">
+          <div class="sec-kicker">یه نامه‌ی کوتاه و واقعی</div>
+          <h2 class="sec-title">از طرف فرزندت</h2>
+          <div class="sec-line"></div>
+        </div>
+        <div class="glass-card letter-card">
+          <div class="letter-meta">
+            <span id="letter-status">روز پدر مبارک</span>
+            <span>برای بابای عزیزم</span>
+          </div>
+          <div class="letter-body"><span id="typed-text"></span><span id="typed-cursor" class="cursor hidden"></span></div>
+          <div class="letter-actions">
+            <button id="replay-btn" class="sub-btn" type="button">↻ پخش دوباره با صدا</button>
+            <button id="show-all-btn" class="sub-btn alt" type="button">نمایش یکجا و شروع موسیقی</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Memory Gallery -->
+      <section class="section">
+        <div class="sec-head">
+          <div class="sec-kicker">آلبوم خاطرات</div>
+          <h2 class="sec-title">قاب لحظه‌های قشنگ</h2>
+          <div class="sec-line"></div>
+        </div>
+                <div class="gallery-grid" id="gallery-grid">
+          <figure class="photo-frame">
+            <div class="photo-box"><img src="images/g1.jpg" style="object-position:50% 18%;" alt="یه عکس قشنگ و به‌یادماندنی با هم" /></div>
+            <figcaption class="photo-cap">یه عکس قشنگ و به‌یادماندنی با هم</figcaption>
+          </figure>
+          <figure class="photo-frame">
+            <div class="photo-box"><img src="images/g2.jpg" style="object-position:50% 35%;" alt="بابای عزیز کنار غروب آرام" /></div>
+            <figcaption class="photo-cap">بابای عزیز کنار غروب آرام</figcaption>
+          </figure>
+          <figure class="photo-frame">
+            <div class="photo-box"><img src="images/g3.jpg" alt="گرمای چای تازه‌دم و آرامش کنار تو" /></div>
+            <figcaption class="photo-cap">گرمای چای تازه‌دم و آرامش کنار تو</figcaption>
+          </figure>
+          <figure class="photo-frame">
+            <div class="photo-box"><img src="images/g4.jpg" alt="یک عمر زحمت بی‌منت و دست‌های مهربونت" /></div>
+            <figcaption class="photo-cap">یک عمر زحمت بی‌منت و دست‌های مهربونت</figcaption>
+          </figure>
+          <figure class="photo-frame">
+            <div class="photo-box"><img src="images/g5.jpg" alt="هر راهی با پشتگرمی تو روشن و ساده‌ست" /></div>
+            <figcaption class="photo-cap">هر راهی با پشتگرمی تو روشن و ساده‌ست</figcaption>
+          </figure>
+          <figure class="photo-frame">
+            <div class="photo-box"><img src="images/g6.jpg" alt="چراغ روشن و دلگرمی همیشگی خونه" /></div>
+            <figcaption class="photo-cap">چراغ روشن و دلگرمی همیشگی خونه</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- Wish Lanterns -->
+      <section class="section">
+        <div class="sec-head">
+          <div class="sec-kicker">یه بخش متفاوت و قشنگ</div>
+          <h2 class="sec-title">فانوس آرزو برای بابا</h2>
+          <div class="sec-line"></div>
+        </div>
+        <div class="glass-card lantern-card">
+          <p style="margin:0; text-align:center; font-size:14.5px; color:#e2e8f0; font-weight:300; line-height:1.8;">
+            یه آرزو برای بابا بنویس یا یکی از جمله‌های پایین رو انتخاب کن تا مثل یه فانوس طلایی بره تو آسمون شب.
+          </p>
+          <form id="lantern-form" class="lantern-form">
+            <input id="lantern-input" class="lantern-input" type="text" maxlength="60" placeholder="مثلاً: همیشه لبت خندون و دلت آروم باشه..." />
+            <button id="lantern-submit" class="glow-btn" style="padding:12px 24px; font-size:14px;" type="submit">روشن کردن فانوس</button>
+          </form>
+          <div class="preset-row" id="preset-row"></div>
+          <div class="saved-wishes" id="saved-wishes"></div>
+        </div>
+      </section>
+
+      <!-- Secret Gift -->
+      <section class="section secret-wrap">
+        <button id="secret-btn" class="glow-btn" type="button">باز کردن هدیه مخفی</button>
+        <div id="secret-card" class="glass-card secret-card hidden">
+          <h3>آرزوی قلبی من برای تو</h3>
+          <p>بابا جان، دلم می‌خواد تموم روزای پیش روت مثل یه شب آروم و پرستاره، قشنگ و بی‌دغدغه باشه. هیچ غمی به دلت راه نده و همیشه همین‌قدر مهربون و قوی کنارمون بمون. واقعاً بهترین بابای دنیایی.</p>
+          <p style="margin-top:16px; color:var(--gold-bright); font-weight:700;">با تموم عشق — از طرف فرزندت</p>
+        </div>
+      </section>
+    </main>
+
+    <footer>ساخته شده با عشق از طرف فرزندت — روز پدر مبارک</footer>
+  </div>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="hidden">
+    <div class="glass-card lb-inner">
+      <button id="lb-close" class="pill-btn" style="margin-bottom:10px;" type="button">بستن ×</button>
+      <img id="lb-img" src="" alt="" />
+      <p id="lb-cap"></p>
+    </div>
+  </div>
+
+  <script>
+    // ===== Synced Voiceover & Letter Segments =====
+    const FULL_LETTER = `بابای عزیزم، سلام و روزت مبارک!
+
+شاید همیشه به زبون نیارم که چقدر دوستت دارم، ولی همه‌ی دلگرمیم از بودن تو میاد. هر وقت سختی پیش میاد، اولین فکرم اینه که پشتم به تو گرمه. ممنون بابت تموم زحمتای بی‌سروصدات، صبوریات و لبخندایی که دلمون رو آروم می‌کنه.
+
+برات سلامتی، دل خوش و روزای آروم آرزو می‌کنم. همیشه سرحال کنارمون باشی. خیلی دوستت دارم و به داشتنت افتخار می‌کنم.
+
+از طرف فرزندت.`;
+
+    const SEGMENTS = [
+      { time: 0.0, text: 'بابای عزیزم، ' },
+      { time: 1.05, text: 'سلام ' },
+      { time: 1.9, text: 'و روزت مبارک!\n\n' },
+      { time: 3.1, text: 'شاید همیشه به زبون نیارم ' },
+      { time: 4.95, text: 'که چقدر دوستت دارم، ' },
+      { time: 6.45, text: 'ولی همه‌ی دلگرمیم از بودن تو میاد. ' },
+      { time: 8.9, text: 'هر وقت سختی پیش میاد، ' },
+      { time: 10.45, text: 'اولین فکرم اینه که پشتم به تو گرمه. ' },
+      { time: 13.35, text: 'ممنون بابت تموم زحمتای بی‌سروصدات، ' },
+      { time: 16.85, text: 'صبوریات و لبخندایی که دلمون رو آروم می‌کنه.\n\n' },
+      { time: 20.35, text: 'برات سلامتی، دل خوش و روزای آروم آرزو می‌کنم. ' },
+      { time: 24.0, text: 'همیشه سرحال کنارمون باشی. ' },
+      { time: 26.15, text: 'خیلی دوستت دارم و به داشتنت افتخار می‌کنم.\n\n' },
+      { time: 29.2, text: 'از طرف فرزندت.' }
+    ];
+
+    function getSyncedText(curr, dur) {
+      const end = (isFinite(dur) && dur > 29.5) ? dur - 0.55 : 31.1;
+      let out = '';
+      for (let i = 0; i < SEGMENTS.length; i++) {
+        const s = SEGMENTS[i];
+        const nextT = i < SEGMENTS.length - 1 ? SEGMENTS[i + 1].time : end;
+        if (curr >= nextT) {
+          out += s.text;
+        } else if (curr > s.time) {
+          const p = Math.min(1, Math.max(0, (curr - s.time) / Math.max(0.15, nextT - s.time)));
+          out += s.text.slice(0, Math.max(1, Math.round(s.text.length * p)));
+          break;
+        } else break;
+      }
+      return out;
+    }
+
+    // ===== Upbeat Russian Folk Music Synthesizer (Web Audio API) =====
+    class RussianFolkEngine {
+      constructor() {
+        this.ctx = null; this.master = null; this.playing = false;
+        this.timer = null; this.nodes = []; this.bpm = 128; this.spb = 60 / 128; this.totalBeats = 32;
+        this.score = this.buildScore();
+      }
+      buildScore() {
+        const F = {
+          A2:110,B2:123.47,C3:130.81,D3:146.83,E3:164.81,F3:174.61,G3:196,Gs3:207.65,
+          A3:220,B3:246.94,C4:261.63,D4:293.66,E4:329.63,F4:349.23,G4:392,
+          A4:440,B4:493.88,C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880
+        };
+        const bars = [
+          { b1:F.A2,b2:F.E3,c:[F.A3,F.C4,F.E4],m:[[0,F.E5,0.9],[1,F.B4,0.45],[1.5,F.C5,0.45],[2,F.D5,0.9],[3,F.C5,0.45],[3.5,F.B4,0.45]] },
+          { b1:F.D3,b2:F.A2,c:[F.D4,F.F4,F.A4],m:[[0,F.A4,0.9],[1,F.A4,0.45],[1.5,F.C5,0.45],[2,F.E5,0.9],[3,F.D5,0.45],[3.5,F.C5,0.45]] },
+          { b1:F.G3,b2:F.D3,c:[F.B3,F.D4,F.G4],m:[[0,F.B4,0.9],[1,F.B4,0.45],[1.5,F.C5,0.45],[2,F.D5,0.9],[3,F.E5,0.9]] },
+          { b1:F.C3,b2:F.G3,c:[F.C4,F.E4,F.G4],m:[[0,F.C5,0.9],[1,F.G4,0.45],[1.5,F.A4,0.45],[2,F.C5,0.9],[3,F.E5,0.9]] },
+          { b1:F.F3,b2:F.C3,c:[F.A3,F.C4,F.F4],m:[[0,F.F5,0.9],[1,F.A5,0.45],[1.5,F.G5,0.45],[2,F.F5,0.45],[2.5,F.E5,0.45],[3,F.D5,0.9]] },
+          { b1:F.D3,b2:F.A2,c:[F.A3,F.D4,F.F4],m:[[0,F.E5,0.9],[1,F.C5,0.45],[1.5,F.A4,0.45],[2,F.A4,0.9],[3,F.C5,0.9]] },
+          { b1:F.E3,b2:F.B2,c:[F.Gs3,F.B3,F.E4],m:[[0,F.B4,0.45],[0.5,F.C5,0.45],[1,F.D5,0.9],[2,F.E5,0.45],[2.5,F.D5,0.45],[3,F.C5,0.45],[3.5,F.B4,0.45]] },
+          { b1:F.A2,b2:F.E3,c:[F.A3,F.C4,F.E4],m:[[0,F.A4,0.9],[1,F.E5,0.45],[1.5,F.D5,0.45],[2,F.C5,0.45],[2.5,F.B4,0.45],[3,F.A4,0.85]] }
+        ];
+        const ev = [];
+        bars.forEach((bar, idx) => {
+          const s = idx * 4;
+          ev.push({ f:bar.b1, b:s, d:0.72, g:0.22, v:'bass' });
+          ev.push({ f:bar.b2, b:s+2, d:0.72, g:0.2, v:'bass' });
+          bar.c.forEach(t => {
+            ev.push({ f:t, b:s+1, d:0.36, g:0.048, v:'chord' });
+            ev.push({ f:t, b:s+3, d:0.36, g:0.048, v:'chord' });
+            [0.5,1.5,2.5,3.5].forEach((o,i) => ev.push({ f:t*2, b:s+o, d:0.22, g:i%2?0.022:0.025, v:'bal' }));
+          });
+          bar.m.forEach(([o,f,d]) => ev.push({ f, b:s+o, d, g:0.125, v:'lead' }));
+        });
+        return ev;
+      }
+      ensure() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.68;
+          this.master.connect(this.ctx.destination);
+        }
+      }
+      playNote(e, now) {
+        const t = now + e.b * this.spb, d = e.d * this.spb;
+        const env = this.ctx.createGain(), flt = this.ctx.createBiquadFilter();
+        if (e.v === 'bass') {
+          const o = this.ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(e.f, t);
+          flt.type = 'lowpass'; flt.frequency.setValueAtTime(340, t);
+          env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(e.g, t+0.015); env.gain.exponentialRampToValueAtTime(0.0001, t+d);
+          o.connect(flt); flt.connect(env); env.connect(this.master); o.start(t); o.stop(t+d+0.04); this.nodes.push(o);
+        } else if (e.v === 'chord') {
+          const o = this.ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(e.f, t);
+          flt.type = 'lowpass'; flt.frequency.setValueAtTime(1150, t);
+          env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(e.g, t+0.012); env.gain.exponentialRampToValueAtTime(0.0001, t+d);
+          o.connect(flt); flt.connect(env); env.connect(this.master); o.start(t); o.stop(t+d+0.03); this.nodes.push(o);
+        } else if (e.v === 'bal') {
+          const o = this.ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(e.f, t);
+          flt.type = 'bandpass'; flt.frequency.setValueAtTime(e.f*1.4, t); flt.Q.setValueAtTime(1.8, t);
+          env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(e.g, t+0.006); env.gain.exponentialRampToValueAtTime(0.0001, t+d);
+          o.connect(flt); flt.connect(env); env.connect(this.master); o.start(t); o.stop(t+d+0.02); this.nodes.push(o);
+        } else {
+          const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
+          o1.type = 'sawtooth'; o2.type = 'triangle';
+          o1.frequency.setValueAtTime(e.f, t); o2.frequency.setValueAtTime(e.f*1.0045, t);
+          flt.type = 'lowpass'; flt.frequency.setValueAtTime(2200, t);
+          env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(e.g, t+0.018);
+          env.gain.setValueAtTime(e.g*0.85, t+Math.max(0.02, d*0.68)); env.gain.exponentialRampToValueAtTime(0.0001, t+d+0.04);
+          o1.connect(flt); o2.connect(flt); flt.connect(env); env.connect(this.master);
+          o1.start(t); o2.start(t); o1.stop(t+d+0.06); o2.stop(t+d+0.06); this.nodes.push(o1, o2);
+        }
+      }
+      clear() {
+        if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+        this.nodes.forEach(n => { try { n.stop(); } catch {} }); this.nodes = [];
+      }
+      loop() {
+        this.clear();
+        const now = this.ctx.currentTime + 0.04;
+        this.score.forEach(e => this.playNote(e, now));
+        this.timer = setTimeout(() => { if (this.playing) this.loop(); }, this.totalBeats * this.spb * 1000);
+      }
+      async play() {
+        this.ensure();
+        if (this.ctx.state === 'suspended') await this.ctx.resume();
+        this.playing = true; this.loop();
+      }
+      pause() { this.playing = false; this.clear(); }
+    }
+
+    const russianMusic = new RussianFolkEngine();
+    const voiceAudio = document.getElementById('voice-audio');
+    const coverScreen = document.getElementById('cover-screen');
+    const mainScreen = document.getElementById('main-screen');
+    const typedText = document.getElementById('typed-text');
+    const typedCursor = document.getElementById('typed-cursor');
+    const letterStatus = document.getElementById('letter-status');
+    const musicIcon = document.getElementById('music-icon');
+    const musicLabel = document.getElementById('music-label');
+
+    let rafId = null, voiceFinished = false, voicePlaying = false, musicPlaying = false;
+
+    function updateAudioBtn() {
+      const active = voicePlaying || musicPlaying;
+      musicIcon.classList.toggle('spin-icon', active);
+      musicLabel.textContent = voicePlaying ? 'در حال پخش نامه' : musicPlaying ? 'توقف موسیقی روسی' : 'پخش موسیقی شاد';
+    }
+
+    function stopRaf() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
+    function syncLoop() {
+      if (voiceAudio.paused || voiceAudio.ended) return;
+      typedText.textContent = getSyncedText(voiceAudio.currentTime, voiceAudio.duration);
+      rafId = requestAnimationFrame(syncLoop);
+    }
+
+    function playLetterVoice() {
+      russianMusic.pause(); musicPlaying = false;
+      stopRaf(); voiceFinished = false;
+      typedText.textContent = '';
+      typedCursor.classList.remove('hidden');
+      letterStatus.textContent = 'در حال پخش با صدای نامه...';
+      voiceAudio.currentTime = 0;
+      voiceAudio.play().then(() => {
+        voicePlaying = true; updateAudioBtn(); syncLoop();
+      }).catch(() => {
+        voicePlaying = false; updateAudioBtn();
+        let i = 0;
+        const t = setInterval(() => {
+          if (i < FULL_LETTER.length) { i++; typedText.textContent = FULL_LETTER.slice(0, i); }
+          else { clearInterval(t); finishLetter(); }
+        }, 65);
+      });
+    }
+
+    function finishLetter() {
+      stopRaf();
+      voiceAudio.pause();
+      voicePlaying = false;
+      voiceFinished = true;
+      typedText.textContent = FULL_LETTER;
+      typedCursor.classList.add('hidden');
+      letterStatus.textContent = 'روز پدر مبارک';
+      russianMusic.play().then(() => { musicPlaying = true; updateAudioBtn(); });
+    }
+
+    voiceAudio.addEventListener('ended', finishLetter);
+
+    document.getElementById('open-btn').addEventListener('click', () => {
+      playLetterVoice();
+      coverScreen.classList.add('leaving');
+      setTimeout(() => {
+        coverScreen.classList.add('hidden');
+        mainScreen.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }, 360);
+    });
+
+    document.getElementById('back-btn').addEventListener('click', () => {
+      stopRaf(); voiceAudio.pause(); voicePlaying = false; updateAudioBtn();
+      mainScreen.classList.add('hidden');
+      coverScreen.classList.remove('hidden');
+      requestAnimationFrame(() => coverScreen.classList.remove('leaving'));
+    });
+
+    document.getElementById('replay-btn').addEventListener('click', playLetterVoice);
+    document.getElementById('show-all-btn').addEventListener('click', finishLetter);
+
+    document.getElementById('music-toggle').addEventListener('click', () => {
+      if (!voiceFinished && !mainScreen.classList.contains('hidden')) {
+        if (voicePlaying) { voiceAudio.pause(); stopRaf(); voicePlaying = false; }
+        else { russianMusic.pause(); musicPlaying = false; voiceAudio.play().then(() => { voicePlaying = true; syncLoop(); }); }
+      } else {
+        if (musicPlaying) { russianMusic.pause(); musicPlaying = false; }
+        else { russianMusic.play().then(() => { musicPlaying = true; updateAudioBtn(); }); }
+      }
+      updateAudioBtn();
+    });
+
+    // ===== Dust & Confetti Canvases =====
+    const dustC = document.getElementById('dust-canvas'), dustX = dustC.getContext('2d');
+    const confC = document.getElementById('confetti-canvas'), confX = confC.getContext('2d');
+    function resize() { dustC.width = confC.width = innerWidth; dustC.height = confC.height = innerHeight; }
+    resize(); addEventListener('resize', resize);
+    const dust = Array.from({ length: 65 }, () => ({
+      x: Math.random()*dustC.width, y: Math.random()*dustC.height,
+      r: Math.random()*2.2+0.7, sy: Math.random()*0.45+0.16, d: Math.random()*0.4-0.2,
+      a: Math.random()*0.5+0.2, w: Math.random()>0.4
+    }));
+    (function loopDust() {
+      dustX.clearRect(0, 0, dustC.width, dustC.height);
+      for (const p of dust) {
+        dustX.beginPath(); dustX.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        dustX.fillStyle = p.w ? `rgba(244,211,94,${p.a})` : `rgba(255,250,235,${p.a*0.9})`;
+        dustX.fill();
+        p.y += p.sy; p.x += p.d + Math.sin(p.y*0.008)*0.22;
+        if (p.y > dustC.height+6) { p.y = -6; p.x = Math.random()*dustC.width; }
+      }
+      requestAnimationFrame(loopDust);
+    })();
+
+    let conf = [], confOn = false;
+    function launchConfetti() {
+      const cols = ['#f4d35e','#e9c46a','#b92b30','#fff8e7'];
+      conf = Array.from({ length: 120 }, () => ({
+        x: confC.width/2, y: confC.height*0.65, w: Math.random()*9+5, h: Math.random()*5+3,
+        c: cols[Math.floor(Math.random()*cols.length)], vx: (Math.random()-0.5)*14, vy: -(Math.random()*12+5),
+        g: 0.28, r: Math.random()*360, rs: (Math.random()-0.5)*12, a: 1
+      }));
+      if (!confOn) { confOn = true; animConf(); }
+    }
+    function animConf() {
+      confX.clearRect(0,0,confC.width,confC.height);
+      let alive = 0;
+      for (const p of conf) {
+        p.x += p.vx; p.y += p.vy; p.vy += p.g; p.r += p.rs;
+        if (p.y > confC.height*0.85) p.a -= 0.025;
+        if (p.a > 0) {
+          alive++; confX.save(); confX.globalAlpha = p.a;
+          confX.translate(p.x, p.y); confX.rotate(p.r*Math.PI/180);
+          confX.fillStyle = p.c; confX.fillRect(-p.w/2,-p.h/2,p.w,p.h); confX.restore();
+        }
+      }
+      if (alive > 0) requestAnimationFrame(animConf); else { confOn = false; confX.clearRect(0,0,confC.width,confC.height); }
+    }
+
+    document.getElementById('secret-btn').addEventListener('click', () => {
+      const card = document.getElementById('secret-card');
+      card.classList.remove('hidden');
+      launchConfetti();
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    // ===== Wish Lanterns =====
+    const PRESETS = ['همیشه سلامت و سرحال باشی','خنده‌هات هیچ‌وقت قطع نشه','سایه‌ات همیشه بالای سرمون باشه','دلت همیشه خوش و آروم باشه'];
+    let wishes = JSON.parse(localStorage.getItem('rooz_pedar_wishes') || 'null') || PRESETS.slice(0,2);
+    const lanternLayer = document.getElementById('lantern-layer');
+    function releaseLantern(text) {
+      const el = document.createElement('div');
+      el.className = 'sky-lantern';
+      el.style.left = (18 + Math.random()*64) + '%';
+      el.style.setProperty('--drift', ((Math.random()>0.5?1:-1)*(18+Math.random()*28)) + 'px');
+      el.style.setProperty('--dur', (7 + Math.random()*2) + 's');
+      el.innerHTML = `<svg width="46" height="58" viewBox="0 0 46 58" fill="none"><path d="M12 6C12 3.5 34 3.5 34 6L39 24C40 31 35 42 30 48H16C11 42 6 31 7 24L12 6Z" fill="#f4c453" stroke="#ffe699" stroke-width="1"/><ellipse cx="23" cy="48" rx="7" ry="1.8" fill="#6b2810"/><circle cx="23" cy="44" r="3.4" fill="#fffbe8"/></svg><div class="lantern-tag"></div>`;
+      el.querySelector('.lantern-tag').textContent = text;
+      lanternLayer.appendChild(el);
+      setTimeout(() => el.remove(), 9200);
+    }
+    function renderWishes() {
+      const box = document.getElementById('saved-wishes');
+      box.innerHTML = '';
+      wishes.forEach((w, idx) => {
+        const div = document.createElement('div'); div.className = 'wish-item';
+        const span = document.createElement('span'); span.textContent = '✦ ' + w;
+        const del = document.createElement('button'); del.textContent = '×'; del.style.cssText='background:none;border:none;color:#94a3b8;cursor:pointer;font-size:16px;';
+        del.onclick = (e) => { e.stopPropagation(); wishes.splice(idx,1); localStorage.setItem('rooz_pedar_wishes', JSON.stringify(wishes)); renderWishes(); };
+        div.onclick = () => releaseLantern(w);
+        div.append(span, del); box.appendChild(div);
+      });
+    }
+    const presetRow = document.getElementById('preset-row');
+    PRESETS.forEach(p => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'preset-chip'; b.textContent = p;
+      b.onclick = () => { releaseLantern(p); if (!wishes.includes(p)) { wishes.unshift(p); wishes = wishes.slice(0,8); localStorage.setItem('rooz_pedar_wishes', JSON.stringify(wishes)); renderWishes(); } };
+      presetRow.appendChild(b);
+    });
+    document.getElementById('lantern-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('lantern-input');
+      const v = inp.value.trim(); if (!v) return;
+      releaseLantern(v);
+      if (!wishes.includes(v)) { wishes.unshift(v); wishes = wishes.slice(0,8); localStorage.setItem('rooz_pedar_wishes', JSON.stringify(wishes)); renderWishes(); }
+      inp.value = '';
+    });
+    renderWishes();
+
+    // ===== Lightbox & Custom Photo Slot =====
+    const lb = document.getElementById('lightbox'), lbImg = document.getElementById('lb-img'), lbCap = document.getElementById('lb-cap');
+    document.getElementById('gallery-grid').addEventListener('click', e => {
+      if (e.target.tagName === 'IMG') {
+        lbImg.src = e.target.src; lbCap.textContent = e.target.alt; lb.classList.remove('hidden');
+      }
+    });
+    document.getElementById('lb-close').onclick = () => lb.classList.add('hidden');
+    lb.onclick = e => { if (e.target === lb) lb.classList.add('hidden'); };
+
+    const cpi = document.getElementById('custom-photo-input'); if (cpi) cpi.addEventListener('change', e => {
+      const file = e.target.files[0]; if (!file) return;
+      const url = URL.createObjectURL(file);
+      document.getElementById('custom-slot').innerHTML = `<img src="${url}" alt="عکس یادگاری با بابا" />`;
+    });
+  </script>
+</body>
+</html>
